@@ -1,135 +1,86 @@
-# Feature: User Administration
+# Feature: Game Management (Scores, Stats, and Adjustments)
 
-**Feature ID:** 8  
-**Branch pattern:** `feature/8-user-administration`  
+**Feature ID:** 9  
+**Branch pattern:** `feature/9-game-management`  
 **Status:** Draft  
 **Created:** 2026-10-24  
-**Input:** Admin needs to manage users and define which sports/roles a referee is qualified for.  
-**Depends on:** [Feature 1 — Sports](01-leagues-and-sports.md)  
+**Input:** Managers need to enter game scores and stats, while the Admin needs the ability to change locations if fields are rained out.  
+**Depends on:** [Feature 8 — Generate Schedule](08-generate-schedule.md)  
 
 ---
 
 ## User Stories
 
-### US-8.1: Add Users and Set Roles
+### US-9.1: Enter Game Scores and Stats
+**As a** Home Manager  
+**I want to** enter the final score and my players' stats after the game  
+**So that** the league standings and player records are updated.  
+
+**Independent test:** Home Manager logs in, enters a 3-2 score, and assigns 2 goals to a player.
+
+### US-9.2: Modify Game Location
 **As an** Administrator  
-**I want to** invite users (Admin, Manager, Referee) and set their initial roles  
-**So that** they can log into the system and access their specific screens.  
+**I want to** change the location of a scheduled game  
+**So that** I can handle rainouts or double-booking issues.  
 
-**Independent test:** Admin invites a new Manager and sets their role to "Manager".
-
-### US-8.2: Update User Roles
-**As an** Administrator  
-**I want to** change a user's role (e.g., promote a Manager to Admin)  
-**So that** system permissions adjust automatically.  
-
-**Independent test:** Admin changes a user's role from Manager to Admin.
-
-### US-8.3: Deactivate/Remove a User
-**As an** Administrator  
-**I want to** deactivate a user's account  
-**So that** they can no longer log in, but their historical records remain.  
-
-**Independent test:** Admin deactivates a referee who quit.
-
-### US-8.4: Set/Update Referee Qualifications
-**As an** Administrator  
-**I want to** check the boxes for which sports and roles (Center, Line) a Ref is qualified for  
-**So that** the system only assigns them to games they can actually officiate.  
-
-**Independent test:** Admin checks "Soccer" and "Center Ref" for a referee.
-
+**Independent test:** Admin can change a game from "Field A" to "Field B".
 
 ---
 
 ## Requirements
 
 ### Functional Requirements
-- **FR-001**: System MUST enforce Role-Based Access Control (Admin, Manager, Referee).
-- **FR-002**: System MUST prevent a deactivated user from logging in.
-- **FR-003**: System MUST allow the Admin to specify a Ref's qualified sports and roles.
+- **FR-001**: System MUST allow the Home Manager to submit the final score for a scheduled game.
+- **FR-002**: System MUST allow the Home Manager to input sport-specific stats for players on both teams (optional but encouraged).
+- **FR-003**: System MUST lock the score and stats from further edits by the Manager once submitted (Admin can still override).
+- **FR-004**: System MUST allow the Admin to change the `location_id` of any scheduled game.
+- **FR-005**: System MUST NOT allow a Manager to enter a score for a game they are not managing.
 
 ---
 
 ## Key Entities
-- **User**: The system account.
-- **RefQualification**: Links a Ref to a Sport and Role.
+- **Result**: The final score of a game.
+- **Stat**: A specific record of a player's performance in a game.
 
 ---
 
 ## Initial Data Model
 
-### User
-| Attribute | Type    | Description             |
-|-----------|---------|-------------------------|
-| `UserID`  | Integer | Unique identifier       |
-| `Email`   | String  | Login email             |
-| `Role`    | String  | Admin, Manager, Referee |
-| `Status`  | String  | Active/Inactive         |
+### `results` table
+| Field | Type | Rules |
+|-------|------|-------|
+| `game_id` | INTEGER FK | Links to Games |
+| `home_score` | INTEGER | Required, >= 0 |
+| `away_score` | INTEGER | Required, >= 0 |
 
-### RefQualification
-| Attribute         | Type    | Description          |
-|-------------------|---------|----------------------|
-| `QualificationID` | Integer | Unique identifier    |
-| `UserID`          | Integer | Reference to User    |
-| `SportID`         | Integer | Reference to Sport   |
-| `RoleType`        | String  | Center, Line, Umpire |
+### `stats` table
+| Field | Type | Rules |
+|-------|------|-------|
+| `id` | INTEGER PK | Auto-increment |
+| `game_id` | INTEGER FK | Links to Games |
+| `player_id` | INTEGER FK | Links to Players |
+| `stat_type` | VARCHAR | E.g., "Goals", "Assists" |
+| `stat_value` | INTEGER | Required |
 
 ---
 
 ## Gherkin AC
 
-### US-8.1 — Add Users and Set Roles
-#### Scenario: Admin creates a Manager (happy path)
-*   **Given** the Admin is on the User Management screen
-*   **When** they enter an email and set the role to "Manager"
-*   **Then** the user is created and receives a setup email.
+### US-9.1 — Enter Game Scores and Stats
+#### Scenario: Manager enters final score (happy path)
+*   **Given** the Home Manager is logged in and the game is marked "Completed"
+*   **When** they enter a score of 3-2 and click Submit
+*   **Then** the league standings update automatically
+*   **And** the game status changes to "Final".
 
-### US-8.2 — Update User Roles
-#### Scenario: Admin changes role (happy path)
-*   **Given** a user is a Manager
-*   **When** the Admin changes the role to Admin
-*   **Then** the user now has access to Admin screens.
+#### Scenario: Away manager tries to edit score (failure)
+*   **Given** the Away Manager is logged in
+*   **When** they attempt to edit the score submitted by the Home Manager
+*   **Then** the system denies access and shows "Only the Home Manager can submit the score."
 
-### US-8.3 — Deactivate/Remove a User
-#### Scenario: Admin deactivates user (edge case)
-*   **Given** a user is active
-*   **When** the Admin deactivates them
-*   **Then** the user cannot log in
-*   **And** their past game history remains.
-
-### US-8.4 — Set/Update Referee Qualifications
-#### Scenario: Admin sets ref qualifications (happy path)
-*   **Given** a Ref's profile is open
-*   **When** the Admin checks "Soccer" and "Center Ref"
-*   **Then** the Ref becomes eligible for Soccer Center assignments.
-
----
-
-## Screen Requirements
-
-### SR-001: User Management List
-**Authorized users:** League Owner (Admin)
-
-**Display:**
-- List of Users
-- Role
-- Status
-
-**Actions:**
-- Edit User
-- Deactivate User
-
-### SR-002: Referee Qualification Screen
-**Authorized users:** League Owner (Admin)
-
-**Display:**
-- Referee Name
-- List of Sports (Checkboxes)
-- List of Roles per Sport
-
-**Actions:**
-- Save Qualifications
-
-**Behavior:**
-- The system must only allow assigning a referee to a game if their qualifications match.
+### US-9.2 — Modify Game Location
+#### Scenario: Admin changes game location due to rain (happy path)
+*   **Given** a game is scheduled at "Field A" which is flooded
+*   **When** the Admin edits the game and selects "Field B"
+*   **Then** the location is updated on the public schedule
+*   **And** the assigned referees are notified of the change.
