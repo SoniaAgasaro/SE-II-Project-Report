@@ -3,32 +3,37 @@
 **Feature ID:** 6
 **Branch pattern:** `feature/6-customer-maintenance`
 **Status:** Draft
-**Created:** 2026-09-28
-**Updated:** 2026-10-13
+**Created:** 2026-10-13
 **Input:** Maintain customer information needed to receive, fulfill, route, and deliver customer orders.
 
 ## User Stories
 
 ### US-6.1: Add a customer
-**As an** office employee
+**As a** office employee
 **I want to** add a customer and customer number
-**So that** I accept orders from that customer
+**So that** accept orders from that customer
 
+**Priority:** P1
 **Independent test:** Verify that the system supports the ability to add a customer and customer number.
+**Acceptance scenarios:** see US-6.1 under Gherkin AC
 
 ### US-6.2: Update customer information
-**As an** office employee
+**As a** office employee
 **I want to** update customer contact and delivery information
-**So that** I use accurate order and delivery details
+**So that** use accurate order and delivery details
 
+**Priority:** P1
 **Independent test:** Verify that the system supports the ability to update customer contact and delivery information.
+**Acceptance scenarios:** see US-6.2 under Gherkin AC
 
 ### US-6.3: Deactivate customer
-**As an** office employee
+**As a** office employee
 **I want to** deactivate a customer no longer ordering
-**So that** I preserve historical customer orders
+**So that** preserve historical customer orders
 
+**Priority:** P1
 **Independent test:** Verify that the system supports the ability to deactivate a customer no longer ordering.
+**Acceptance scenarios:** see US-6.3 under Gherkin AC
 
 ## Functional Requirements
 
@@ -37,6 +42,26 @@
 - **FR-003**: The system MUST allow a customer to be deactivated.
 - **FR-004**: The system MUST NOT permanently delete a customer referenced by customer orders, routes, shipments, or deliveries.
 - **FR-005**: The system MUST retain historical customer orders when a customer is deactivated.
+- **FR-006**: The system MUST enforce unique customer numbers.
+
+## Assumptions
+
+- Customer numbers are manually assigned or system-generated but must be unique.
+- Delivery addresses are tied to the customer record.
+- Customers can be assigned to routes via the Route Maintenance feature.
+
+## Edge Cases
+
+- Attempting to save a customer with a duplicate customer number.
+- Deactivating a customer that is currently assigned to an active route.
+- Missing required delivery address.
+- Invalid phone/email formats.
+
+## Success Criteria
+
+- Customer records are accurately stored and retrievable.
+- Customer numbers are unique.
+- Deactivated customers are excluded from new order creation but visible in reporting.
 
 ## Key Entities
 
@@ -69,3 +94,36 @@
 * **Given** the employee is entering a customer record
 * **When** the employee attempts to save without a customer number
 * **Then** the system identifies the missing required information and does not save the record
+
+## Data Ownership
+
+- **Customer** is owned by the office/administrative function.
+- Only authorized office employees may create, update, or deactivate customers.
+- Routing, shipping, and delivery features MAY read customer data but MUST NOT modify it.
+
+## API Requirements
+
+- `GET /customers` — list customers (filter: `active`).
+- `GET /customers/{id}` — retrieve a customer.
+- `POST /customers` — create a customer.
+- `PUT /customers/{id}` — update a customer.
+- `PATCH /customers/{id}/deactivate` — deactivate.
+- JSON bodies; server-side uniqueness check on customer number.
+
+## Screen Requirements
+
+- **Customer Maintenance screen**: list with search; Add/Edit form with customer number, name, address, phone, email.
+- Inline validation for required fields and formats.
+- Deactivate action with confirmation.
+
+## Definition of Done
+
+- All functional requirements implemented and demonstrated.
+- Validation and deactivation scenarios pass their Gherkin AC.
+- Inactive customers blocked from new orders.
+- Screen reviewed against UI mockups.
+
+## Out of Scope
+
+- Customer credit limits or billing management.
+- Customer portal/login access.
